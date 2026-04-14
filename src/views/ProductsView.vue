@@ -1,6 +1,22 @@
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import ProductCard from '../components/ProductCard.vue'
-import { products } from '../data/products'
+import type { Product } from '../data/products'
+import { fetchProducts } from '../services/api'
+
+const products = ref<Product[]>([])
+const loading = ref(true)
+const error = ref<string | null>(null)
+
+onMounted(async () => {
+  try {
+    products.value = await fetchProducts()
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
@@ -15,10 +31,14 @@ import { products } from '../data/products'
 
     <div class="products-section">
       <div class="products-inner">
-        <p class="results-count">{{ products.length }} products</p>
-        <div class="products-grid">
-          <ProductCard v-for="product in products" :key="product.id" :product="product" />
-        </div>
+        <p v-if="loading" class="results-count">Loading products…</p>
+        <p v-else-if="error" class="results-count" style="color:#E53935">{{ error }}</p>
+        <template v-else>
+          <p class="results-count">{{ products.length }} products</p>
+          <div class="products-grid">
+            <ProductCard v-for="product in products" :key="product.id" :product="product" />
+          </div>
+        </template>
       </div>
     </div>
   </div>

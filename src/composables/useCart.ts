@@ -42,7 +42,7 @@ export function useCart() {
     persist()
   }
 
-  function removeFromCart(productId: number) {
+  function removeFromCart(productId: string) {
     const index = items.findIndex((i) => i.product.id === productId)
     if (index !== -1) {
       items.splice(index, 1)
@@ -50,7 +50,7 @@ export function useCart() {
     }
   }
 
-  function updateQuantity(productId: number, quantity: number) {
+  function updateQuantity(productId: string, quantity: number) {
     const item = items.find((i) => i.product.id === productId)
     if (item) {
       if (quantity <= 0) {

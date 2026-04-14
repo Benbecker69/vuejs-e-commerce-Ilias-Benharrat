@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCart } from '../composables/useCart'
+import { createOrder } from '../services/api'
 
 const { items, totalPrice, clearCart } = useCart()
 
@@ -9,6 +10,9 @@ const shipping = computed(() => totalPrice.value >= 40 ? 0 : 4.90)
 const grandTotal = computed(() => totalPrice.value + shipping.value)
 
 const orderPlaced = ref(false)
+const submitting = ref(false)
+const submitError = ref<string | null>(null)
+const orderReference = ref<string | null>(null)
 const errors = ref<Record<string, string>>({})
 
 const form = ref({
@@ -63,12 +67,33 @@ function formatExpiry(e: Event) {
   form.value.cardExpiry = val
 }
 
-function submitOrder() {
+async function submitOrder() {
   if (items.length === 0) return
   if (!validate()) return
-  clearCart()
-  orderPlaced.value = true
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  submitting.value = true
+  submitError.value = null
+  try {
+    const res = await createOrder({
+      items: items.map((i) => ({ product: i.product.id, quantity: i.quantity })),
+      customer: {
+        firstName: form.value.firstName,
+        lastName: form.value.lastName,
+        email: form.value.email,
+        address: form.value.address,
+        city: form.value.city,
+        postalCode: form.value.zip,
+        country: form.value.country,
+      },
+    })
+    orderReference.value = res.payment?.reference || null
+    clearCart()
+    orderPlaced.value = true
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (e) {
+    submitError.value = (e as Error).message
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -78,7 +103,8 @@ function submitOrder() {
       <div class="confirmation-inner">
         <div class="confirm-icon">✓</div>
         <h1 class="confirm-title">Order Confirmed!</h1>
-        <p class="confirm-sub">Thank you for your order. A confirmation email will be sent shortly.</p>
+        <p class="confirm-sub">Paiement simulé validé par le backend.</p>
+        <p v-if="orderReference" class="confirm-sub">Référence: <strong>{{ orderReference }}</strong></p>
         <p class="confirm-sub">Your Grove goodies are on their way.</p>
         <RouterLink to="/products" class="btn btn-primary">Continue Shopping</RouterLink>
       </div>
@@ -242,9 +268,11 @@ function submitOrder() {
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-full">
-              Place Order · €{{ grandTotal.toFixed(2) }}
+            <button type="submit" class="btn btn-primary btn-full" :disabled="submitting">
+              <span v-if="submitting">Processing…</span>
+              <span v-else>Place Order · €{{ grandTotal.toFixed(2) }}</span>
             </button>
+            <p v-if="submitError" class="error-msg" style="margin-top:0.5rem">{{ submitError }}</p>
             <p class="secure-note">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />

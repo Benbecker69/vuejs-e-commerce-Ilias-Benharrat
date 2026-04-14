@@ -1,9 +1,20 @@
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import ProductCard from '../components/ProductCard.vue'
-import { products } from '../data/products'
+import type { Product } from '../data/products'
+import { fetchProducts } from '../services/api'
 
-const featured = products.slice(0, 3)
+const featured = ref<Product[]>([])
+
+onMounted(async () => {
+  try {
+    const all = await fetchProducts()
+    featured.value = all.slice(0, 3)
+  } catch (e) {
+    console.error('Failed to load featured products', e)
+  }
+})
 
 const perks = [
   {
