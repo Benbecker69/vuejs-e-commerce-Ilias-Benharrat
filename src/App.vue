@@ -1,6 +1,19 @@
 <script setup lang="ts">
+import { onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import TheHeader from './components/TheHeader.vue'
 import TheFooter from './components/TheFooter.vue'
+import ToastContainer from './components/ToastContainer.vue'
+import { useAuth } from './composables/useAuth'
+
+const { refresh } = useAuth()
+const route = useRoute()
+
+const bareLayout = computed(() => route.path.startsWith('/admin') || route.path === '/auth')
+
+onMounted(() => {
+  refresh()
+})
 </script>
 
 <template>
@@ -8,7 +21,8 @@ import TheFooter from './components/TheFooter.vue'
   <main class="main-content">
     <RouterView />
   </main>
-  <TheFooter />
+  <TheFooter v-if="!bareLayout" />
+  <ToastContainer />
 </template>
 
 <style scoped>

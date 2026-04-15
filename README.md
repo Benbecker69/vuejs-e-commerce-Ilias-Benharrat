@@ -22,13 +22,22 @@ Application e-commerce full-stack : **front Vue 3 + TypeScript** connecté à un
 
 ## Pages (front)
 
-| Route | Description |
-|-------|-------------|
-| `/` | Landing page (hero + produits featured) |
-| `/products` | Catalogue complet (fetch API) |
-| `/cart` | Panier persistant (localStorage) |
-| `/checkout` | Commande → `POST /api/orders` (paiement simulé) |
-| `*` | 404 |
+| Route | Accès | Description |
+|-------|-------|-------------|
+| `/` | Public | Landing page (hero + produits featured) |
+| `/products` | Public | Catalogue complet (fetch API) |
+| `/cart` | Public | Panier persistant (localStorage) |
+| `/checkout` | Public | Commande → `POST /api/orders` (paiement simulé) |
+| `/auth` | Invités | Connexion / Inscription (onglets) |
+| `/account` | Authentifié | Profil + historique de mes commandes |
+| `/admin` | Admin | Dashboard KPIs (CA, panier moyen, revenus 7j, top produits) |
+| `/admin/users` | Admin | Gestion utilisateurs (promote/demote, suppression) |
+| `/admin/orders` | Admin | Suivi & mise à jour statuts commandes |
+| `*` | Public | 404 |
+
+### Comptes de démo (après `npm run seed`)
+- **Admin** : `admin@grove.coffee` / `admin123`
+- **Client** : `client@grove.coffee` / `client123`
 
 ---
 
@@ -45,9 +54,14 @@ Application e-commerce full-stack : **front Vue 3 + TypeScript** connecté à un
 | POST | `/api/auth/register` | — | Inscription |
 | POST | `/api/auth/login` | — | Connexion |
 | GET | `/api/auth/me` | JWT | Profil courant |
-| POST | `/api/orders` | — | Création commande + paiement simulé |
-| GET | `/api/orders` | JWT | Liste commandes (admin = toutes) |
+| POST | `/api/orders` | Optionnelle | Création commande + paiement simulé (liée à l'user si token) |
+| GET | `/api/orders` | JWT | Liste commandes (admin = toutes, user = siennes) |
 | GET | `/api/orders/:id` | JWT | Détail commande |
+| PATCH | `/api/orders/:id/status` | JWT admin | Mise à jour statut commande |
+| GET | `/api/admin/stats` | JWT admin | KPIs dashboard (CA, commandes, users, top produits, série 7j) |
+| GET | `/api/admin/users` | JWT admin | Liste utilisateurs |
+| PATCH | `/api/admin/users/:id/role` | JWT admin | Changer le rôle (user/admin) |
+| DELETE | `/api/admin/users/:id` | JWT admin | Supprimer un utilisateur |
 
 ---
 

@@ -79,4 +79,24 @@ async function getOne(req, res, next) {
   }
 }
 
-module.exports = { create, list, getOne }
+const ALLOWED_STATUSES = ['received', 'processing', 'shipped', 'delivered', 'cancelled']
+
+async function updateStatus(req, res, next) {
+  try {
+    const { status } = req.body
+    if (!ALLOWED_STATUSES.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid order status' })
+    }
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { orderStatus: status },
+      { new: true }
+    )
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found' })
+    res.json({ success: true, data: order })
+  } catch (err) {
+    next(err)
+  }
+}
+
+module.exports = { create, list, getOne, updateStatus }

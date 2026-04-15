@@ -2,17 +2,24 @@
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import ProductCard from '../components/ProductCard.vue'
+import SkeletonProductCard from '../components/SkeletonProductCard.vue'
 import type { Product } from '../data/products'
-import { fetchProducts } from '../services/api'
+import { fetchProducts, ApiError } from '../services/api'
+import { useToast } from '../composables/useToast'
 
 const featured = ref<Product[]>([])
+const loading = ref(true)
+const toast = useToast()
 
 onMounted(async () => {
   try {
     const all = await fetchProducts()
     featured.value = all.slice(0, 3)
   } catch (e) {
-    console.error('Failed to load featured products', e)
+    const msg = e instanceof ApiError ? e.message : 'Erreur inconnue'
+    toast.error('Produits indisponibles', msg)
+  } finally {
+    loading.value = false
   }
 })
 
@@ -70,7 +77,10 @@ const perks = [
           <h2 class="section-title">Featured Products</h2>
         </div>
         <div class="products-grid">
-          <ProductCard v-for="product in featured" :key="product.id" :product="product" />
+          <template v-if="loading">
+            <SkeletonProductCard v-for="n in 3" :key="n" />
+          </template>
+          <ProductCard v-else v-for="product in featured" :key="product.id" :product="product" />
         </div>
         <div class="section-cta">
           <RouterLink to="/products" class="btn btn-outline">View All Products</RouterLink>

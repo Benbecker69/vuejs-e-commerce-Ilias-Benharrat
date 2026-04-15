@@ -29,4 +29,18 @@ function requireRole(role) {
   }
 }
 
-module.exports = { authenticate, requireRole }
+async function optionalAuth(req, _res, next) {
+  try {
+    const header = req.headers.authorization || ''
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null
+    if (!token) return next()
+    const payload = jwt.verify(token, process.env.JWT_SECRET)
+    const user = await User.findById(payload.sub)
+    if (user) req.user = user
+    next()
+  } catch {
+    next()
+  }
+}
+
+module.exports = { authenticate, requireRole, optionalAuth }

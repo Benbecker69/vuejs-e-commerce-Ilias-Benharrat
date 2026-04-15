@@ -2,6 +2,24 @@ require('dotenv').config()
 const mongoose = require('mongoose')
 const { connectDB, disconnectDB } = require('./config/db')
 const Product = require('./models/Product')
+const User = require('./models/User')
+
+const seedUsers = [
+  {
+    firstName: 'Admin',
+    lastName: 'Grove',
+    email: 'admin@grove.coffee',
+    password: 'admin123',
+    role: 'admin',
+  },
+  {
+    firstName: 'Jane',
+    lastName: 'Client',
+    email: 'client@grove.coffee',
+    password: 'client123',
+    role: 'user',
+  },
+]
 
 const seedProducts = [
   {
@@ -77,6 +95,14 @@ async function seed() {
   await Product.deleteMany({})
   const inserted = await Product.insertMany(seedProducts)
   console.log(`[seed] Inserted ${inserted.length} products`)
+
+  await User.deleteMany({})
+  for (const u of seedUsers) {
+    // eslint-disable-next-line no-await-in-loop
+    await User.create(u) // triggers pre('save') hash
+  }
+  console.log(`[seed] Inserted ${seedUsers.length} users (admin@grove.coffee / client@grove.coffee)`)
+
   await disconnectDB()
   mongoose.connection.close()
 }

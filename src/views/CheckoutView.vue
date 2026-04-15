@@ -2,7 +2,10 @@
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCart } from '../composables/useCart'
-import { createOrder } from '../services/api'
+import { createOrder, ApiError } from '../services/api'
+import { useToast } from '../composables/useToast'
+
+const toast = useToast()
 
 const { items, totalPrice, clearCart } = useCart()
 
@@ -88,9 +91,24 @@ async function submitOrder() {
     orderReference.value = res.payment?.reference || null
     clearCart()
     orderPlaced.value = true
+    toast.success('Commande confirmée', 'Votre paiement a bien été pris en compte.')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (e) {
-    submitError.value = (e as Error).message
+    if (e instanceof ApiError) {
+      submitError.value = e.message
+      if (e.fields) {
+        const mapped: Record<string, string> = {}
+        for (const [k, v] of Object.entries(e.fields)) {
+          const short = k.replace(/^customer\./, '').replace('postalCode', 'zip')
+          mapped[short] = v
+        }
+        errors.value = { ...errors.value, ...mapped }
+      }
+      toast.error('Commande refusée', e.message)
+    } else {
+      submitError.value = (e as Error).message
+      toast.error('Erreur réseau', submitError.value)
+    }
   } finally {
     submitting.value = false
   }
